@@ -368,7 +368,9 @@ class _Line extends StatelessWidget {
 
     // Three tiers: what (title, onSurface 600) › on what (detail, secondary)
     // › colour (narration secondary, fun copy and the clock tertiary).
-    final flavor = stats != null ? null : activityFlavor(a, runClock(), operatingSystem: operatingSystem);
+    // 隐藏趣味/轮换副文案（如“模型在喝水”），仅保留主状态、工具细节、模型自述与计时。
+    final rawFlavor = stats != null ? null : activityFlavor(a, runClock(), operatingSystem: operatingSystem);
+    final flavor = rawFlavor?.source == FlavorSource.narration ? rawFlavor : null;
     final secondary = colors.onSurfaceVariant;
     final body = theme.textTheme.bodySmall?.copyWith(height: 1.3);
     final spans = <TextSpan>[
