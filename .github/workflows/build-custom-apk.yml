@@ -45,7 +45,10 @@ jobs:
       - name: Install Android NDK 28.2.13676358
         run: |
           set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
           ls -ld "$ANDROID_HOME/ndk/28.2.13676358"
 
       - name: Generate signing keystore
