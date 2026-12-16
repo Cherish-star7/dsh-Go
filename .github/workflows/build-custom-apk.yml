@@ -46,32 +46,25 @@ jobs:
         run: |
           mkdir -p "$HOME/.gradle"
           cat > "$HOME/.gradle/init.gradle" <<'EOF'
-          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
-          gradle.beforeSettings { settings ->
-              settings.pluginManagement.repositories.all { repo ->
-                  if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
-                      repo.url = settings.uri(mirrorUrl)
-                  }
-              }
-              settings.dependencyResolutionManagement.repositories.all { repo ->
-                  if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
-                      repo.url = settings.uri(mirrorUrl)
+          def rewriteRepo = { repo, uriFn ->
+              if (repo instanceof MavenArtifactRepository) {
+                  def u = repo.url.toString()
+                  if (u.contains("repo.maven.apache.org/maven2")) {
+                      repo.url = uriFn("https://maven-central.storage-download.googleapis.com/maven2")
+                  } else if (u.contains("plugins.gradle.org/m2")) {
+                      repo.url = uriFn("https://maven.aliyun.com/repository/gradle-plugin")
                   }
               }
           }
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories.all { repo -> rewriteRepo(repo, settings.&uri) }
+              settings.dependencyResolutionManagement.repositories.all { repo -> rewriteRepo(repo, settings.&uri) }
+          }
           allprojects {
               buildscript {
-                  repositories.all { repo ->
-                      if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
-                          repo.url = uri(mirrorUrl)
-                      }
-                  }
+                  repositories.all { repo -> rewriteRepo(repo, this.&uri) }
               }
-              repositories.all { repo ->
-                  if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
-                      repo.url = uri(mirrorUrl)
-                  }
-              }
+              repositories.all { repo -> rewriteRepo(repo, this.&uri) }
           }
           EOF
 
