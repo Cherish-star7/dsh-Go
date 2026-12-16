@@ -42,6 +42,41 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Configure Gradle Maven Central mirror (avoid 429)
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'EOF'
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
+          gradle.settingsEvaluated { settings ->
+              settings.pluginManagement.repositories.all { repo ->
+                  if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                      repo.url = settings.uri(mirrorUrl)
+                  }
+              }
+              settings.pluginManagement.repositories.maven { url = mirrorUrl }
+          }
+          allprojects {
+              buildscript {
+                  repositories {
+                      all { repo ->
+                          if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                              repo.url = uri(mirrorUrl)
+                          }
+                      }
+                      maven { url = mirrorUrl }
+                  }
+              }
+              repositories {
+                  all { repo ->
+                      if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org/maven2")) {
+                          repo.url = uri(mirrorUrl)
+                      }
+                  }
+                  maven { url = mirrorUrl }
+              }
+          }
+          EOF
+
       - name: Install Android NDK 28.2.13676358
         run: |
           set -euo pipefail
